@@ -5,7 +5,7 @@
 # GitLab Runner를 GitLab 인스턴스에 등록하는 헬퍼 스크립트
 #
 # 사전 요구사항:
-#   - docker-compose.gitlab.yml 로 GitLab + Runner 컨테이너가 실행 중이어야 합니다
+#   - docker/docker-compose.gitlab.yml 로 GitLab + Runner 컨테이너가 실행 중이어야 합니다
 #   - GitLab UI에서 Runner 등록 토큰을 발급받아야 합니다
 #     (Admin > Runners > New instance runner)
 #
@@ -77,7 +77,7 @@ fi
 if ! docker ps --filter "name=${CONTAINER_NAME}" --format "{{.Names}}" | grep -q "^${CONTAINER_NAME}$"; then
     echo "오류: '${CONTAINER_NAME}' 컨테이너가 실행 중이지 않습니다."
     echo "먼저 GitLab 스택을 시작하세요:"
-    echo "  docker compose -f docker-compose.gitlab.yml up -d"
+    echo "  docker compose -f docker/docker-compose.gitlab.yml up -d"
     exit 1
 fi
 

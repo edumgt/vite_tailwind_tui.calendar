@@ -39,6 +39,36 @@ CREATE TABLE IF NOT EXISTS investment_events (
   created_at        TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- ── 관심 종목 (사용자별 워치리스트) ──────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS watchlist_items (
+  id          SERIAL PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  ticker      VARCHAR(20)  NOT NULL,
+  asset_name  VARCHAR(200) NOT NULL,
+  market      VARCHAR(10)  NOT NULL DEFAULT 'KR', -- KR | US
+  notes       TEXT,
+  created_at  TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE (user_id, ticker)
+);
+
+-- ── 실적 예상치 / 발표일 (종목 단위 공용 데이터, 크롤러가 채움) ─────────────────
+CREATE TABLE IF NOT EXISTS earnings_estimates (
+  id                 SERIAL PRIMARY KEY,
+  ticker             VARCHAR(20) NOT NULL,
+  market             VARCHAR(10) NOT NULL, -- KR | US
+  asset_name         VARCHAR(200),
+  fiscal_period      VARCHAR(20) NOT NULL, -- 예: 2026.06 (KR 분기말) | 2026-06-30 (US 회계분기말)
+  report_date        DATE,                 -- 실적 발표(예정)일
+  is_date_estimated  BOOLEAN     NOT NULL DEFAULT TRUE, -- TRUE: 추정치, FALSE: 공식 확정일(예: Yahoo 발표)
+  eps_estimate       DECIMAL(18,4),
+  revenue_estimate   DECIMAL(20,2),
+  revenue_growth_yoy DECIMAL(8,4),         -- 매출 컨센서스 전년 동기 대비 성장률 (예: 0.2066 = 20.66%)
+  currency           VARCHAR(10) NOT NULL DEFAULT 'KRW',
+  source             VARCHAR(30) NOT NULL DEFAULT 'naver', -- naver | yahoo
+  updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (ticker, fiscal_period)
+);
+
 -- ═══════════════════════════════════════════════════════════════════════════
 -- 테스트 계정 (비밀번호: Passw0rd!)
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -154,4 +184,35 @@ FROM (VALUES
 JOIN users u ON u.username = 'alice'
 WHERE NOT EXISTS (
   SELECT 1 FROM investment_events ie WHERE ie.user_id = u.id AND ie.title = v.title
+);
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 관심 종목(워치리스트) 시드
+-- ═══════════════════════════════════════════════════════════════════════════
+INSERT INTO watchlist_items (user_id, ticker, asset_name, market, notes)
+SELECT u.id, v.ticker, v.asset_name, v.market, v.notes
+FROM (VALUES
+  ('005930', '삼성전자',   'KR', 'HBM 실적 확인용 관심 종목'),
+  ('035420', 'NAVER',      'KR', '커머스/AI 사업부 성장률 모니터링'),
+  ('AAPL',   'Apple Inc.',      'US', '아이폰 판매 및 서비스 매출 추이 확인'),
+  ('NVDA',   'NVIDIA Corp.',    'US', 'AI 반도체 수요 및 가이던스 확인'),
+  ('MSFT',   'Microsoft Corp.', 'US', 'Azure/AI 클라우드 투자(MANGOS) 모니터링'),
+  ('GOOGL',  'Alphabet Inc.',   'US', 'Gemini/클라우드 AI 투자(MANGOS) 모니터링'),
+  ('META',   'Meta Platforms',  'US', 'AI 인프라 capex(MANGOS) 모니터링'),
+  ('AMZN',   'Amazon.com Inc.', 'US', 'AWS AI 투자(MANGOS) 모니터링')
+) AS v(ticker, asset_name, market, notes)
+JOIN users u ON u.username = 'test1'
+WHERE NOT EXISTS (
+  SELECT 1 FROM watchlist_items w WHERE w.user_id = u.id AND w.ticker = v.ticker
+);
+
+INSERT INTO watchlist_items (user_id, ticker, asset_name, market, notes)
+SELECT u.id, v.ticker, v.asset_name, v.market, v.notes
+FROM (VALUES
+  ('000660', 'SK하이닉스', 'KR', 'HBM3E 공급 계약 확인'),
+  ('TSLA',   'Tesla Inc.', 'US', '차기 분기 인도량 및 마진 확인')
+) AS v(ticker, asset_name, market, notes)
+JOIN users u ON u.username = 'alice'
+WHERE NOT EXISTS (
+  SELECT 1 FROM watchlist_items w WHERE w.user_id = u.id AND w.ticker = v.ticker
 );

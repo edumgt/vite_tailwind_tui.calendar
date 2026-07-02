@@ -169,6 +169,18 @@
           :token="token"
           @changed="fetchInvestments"
         />
+        <WatchlistManager
+          v-else-if="currentView === 'watchlist'"
+          :items="watchlist"
+          :api-url="apiUrl"
+          :token="token"
+          @changed="fetchWatchlist"
+        />
+        <BigTechOutlook
+          v-else-if="currentView === 'bigtech'"
+          :api-url="apiUrl"
+          :token="token"
+        />
         <ImageClassifier
           v-else-if="currentView === 'quality'"
           :api-url="apiUrl"
@@ -221,6 +233,8 @@ import Dashboard from './components/Dashboard.vue';
 import CalendarView from './components/CalendarView.vue';
 import AIRecommendations from './components/AIRecommendations.vue';
 import PortfolioManager from './components/PortfolioManager.vue';
+import WatchlistManager from './components/WatchlistManager.vue';
+import BigTechOutlook from './components/BigTechOutlook.vue';
 import ImageClassifier from './components/ImageClassifier.vue';
 import AirflowMonitor from './components/AirflowMonitor.vue';
 
@@ -228,6 +242,15 @@ type User = { id: number; username: string; displayName: string };
 type Investment = {
   id: number; ticker: string; asset_name: string; asset_type: string;
   quantity: number; avg_price: number; currency: string;
+};
+type Earnings = {
+  fiscal_period: string; report_date: string | null; is_date_estimated: boolean;
+  eps_estimate: number | null; revenue_estimate: number | null;
+  currency: string | null; source: string | null; updated_at: string | null;
+};
+type WatchlistItem = {
+  id: number; ticker: string; asset_name: string; market: string;
+  notes: string | null; earnings: Earnings | null;
 };
 type InvestmentEvent = {
   id: number; title: string; event_type: string; ticker: string;
@@ -244,17 +267,20 @@ const password = ref('123456');
 const loginError = ref('');
 const loginLoading = ref(false);
 
-const currentView = ref<'dashboard' | 'calendar' | 'ai' | 'portfolio' | 'quality' | 'airflow'>('dashboard');
+const currentView = ref<'dashboard' | 'calendar' | 'ai' | 'portfolio' | 'watchlist' | 'bigtech' | 'quality' | 'airflow'>('dashboard');
 const investments = ref<Investment[]>([]);
 const events = ref<InvestmentEvent[]>([]);
+const watchlist = ref<WatchlistItem[]>([]);
 
 const navItems = [
-  { id: 'dashboard', icon: 'fa-solid fa-gauge-high',     label: '대시보드' },
-  { id: 'calendar',  icon: 'fa-solid fa-calendar-days',  label: '금융 캘린더' },
-  { id: 'ai',        icon: 'fa-solid fa-robot',          label: 'AI 추천' },
-  { id: 'portfolio', icon: 'fa-solid fa-briefcase',      label: '포트폴리오' },
-  { id: 'quality',   icon: 'fa-solid fa-shield-halved',  label: '품질 검사' },
-  { id: 'airflow',   icon: 'fa-solid fa-wind',           label: 'Airflow' },
+  { id: 'dashboard',  icon: 'fa-solid fa-gauge-high',     label: '대시보드' },
+  { id: 'calendar',   icon: 'fa-solid fa-calendar-days',  label: '금융 캘린더' },
+  { id: 'ai',         icon: 'fa-solid fa-robot',          label: 'AI 추천' },
+  { id: 'portfolio',  icon: 'fa-solid fa-briefcase',      label: '포트폴리오' },
+  { id: 'watchlist',  icon: 'fa-solid fa-eye',            label: '관심 종목' },
+  { id: 'bigtech',    icon: 'fa-solid fa-globe',          label: '빅테크 전망' },
+  { id: 'quality',    icon: 'fa-solid fa-shield-halved',  label: '품질 검사' },
+  { id: 'airflow',    icon: 'fa-solid fa-wind',           label: 'Airflow' },
 ] as const;
 
 async function fetchInvestments() {
@@ -273,8 +299,16 @@ async function fetchEvents() {
   events.value = await res.json();
 }
 
+async function fetchWatchlist() {
+  const res = await fetch(`${apiUrl}/api/watchlist`, {
+    headers: { Authorization: `Bearer ${token.value}` },
+  });
+  if (res.status === 401) { logout(); return; }
+  watchlist.value = await res.json();
+}
+
 async function fetchAll() {
-  await Promise.all([fetchInvestments(), fetchEvents()]);
+  await Promise.all([fetchInvestments(), fetchEvents(), fetchWatchlist()]);
 }
 
 async function handleLogin() {
@@ -305,6 +339,7 @@ function logout() {
   user.value = null;
   investments.value = [];
   events.value = [];
+  watchlist.value = [];
   localStorage.removeItem('token');
   localStorage.removeItem('user');
 }

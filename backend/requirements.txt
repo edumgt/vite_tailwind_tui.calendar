@@ -6,3 +6,4 @@ PyJWT==2.10.1
 pillow==11.1.0
 numpy==2.2.1
 requests==2.32.3
+anthropic==0.115.1

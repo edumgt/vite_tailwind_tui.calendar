@@ -5,7 +5,7 @@
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883?style=flat-square&logo=vue.js)](https://vuejs.org)
 [![Python](https://img.shields.io/badge/Python-3.12-3776ab?style=flat-square&logo=python)](https://www.python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-005f73?style=flat-square&logo=fastapi)](https://fastapi.tiangolo.com)
-[![Docker](https://img.shields.io/badge/Docker-ready-2496ed?style=flat-square&logo=docker)](docker-compose.local.yml)
+[![Docker](https://img.shields.io/badge/Docker-ready-2496ed?style=flat-square&logo=docker)](docker/docker-compose.local.yml)
 [![Claude AI](https://img.shields.io/badge/Claude-AI-orange?style=flat-square)](https://anthropic.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 
@@ -15,13 +15,13 @@
 
 ---
 
-![alt text](image.png)
+![alt text](docs/images/image.png)
 
-![alt text](image-1.png)
+![alt text](docs/images/image-1.png)
 
-![alt text](image-2.png)
+![alt text](docs/images/image-2.png)
 
-![alt text](image-3.png)
+![alt text](docs/images/image-3.png)
 
 
 ---
@@ -69,6 +69,9 @@
 | **투자 캘린더** | 매수·매도·배당·실적발표·리밸런싱을 컬러별로 구분 표시 |
 | **AI 추천** | Claude AI가 포트폴리오 분석 후 5개 투자 액션 일정 제안 |
 | **포트폴리오 관리** | 보유 종목(주식·ETF·채권·암호화폐·리츠) CRUD |
+| **관심 종목(워치리스트)** | 사용자별 관심 종목 등록/삭제. 실적 예상치(EPS·매출 컨센서스)와 발표(예정)일을 함께 표시 |
+| **실적 크롤러(Airflow)** | 매일 관심 종목의 실적 컨센서스·발표일을 크롤링(KR: 네이버 금융, US: Yahoo Finance)하여 캘린더에 자동 등록 (`earnings_crawler_dag.py`) |
+| **빅테크 전망(MANGOS)** | Microsoft·Apple·NVIDIA·Google·Meta·Amazon 실적 일정 및 매출 YoY 성장률 기반 규칙형 참고 지표 표시. Anthropic·OpenAI·SpaceX는 비상장 기업으로 실적 데이터 없이 목록에만 표시 |
 
 ## 스택
 
@@ -77,7 +80,7 @@
 | Frontend | Vue 3 + Vite + TypeScript + Tailwind CSS + TUI Calendar |
 | Backend | Python 3.12 + FastAPI + psycopg2 + JWT (HMAC-SHA256) |
 | Database | PostgreSQL 16 + pgcrypto |
-| AI | Anthropic Claude API (claude-sonnet-4-6) |
+| AI | Anthropic Claude API (claude-opus-4-8, structured outputs) — 이미지 분류는 Ollama(로컬 vision 모델) 별도 사용 |
 | DevOps | Docker Compose + GitLab CI + Apache Airflow |
 
 ---
@@ -86,24 +89,26 @@
 
 배포 대상에 따라 compose 파일과 env 파일이 나뉘어 있습니다.
 
-| 환경 | compose 파일 | env 파일 | 설명 |
+| 환경 | compose 파일 | env 템플릿 | 설명 |
 |------|-------------|----------|------|
-| **local** | `docker-compose.local.yml` | `.env.local` | 이 머신의 공유 랩 인프라(shared-net 의 postgres/ollama 컨테이너)를 그대로 사용하는 로컬 Docker 개발 환경 |
-| **office** | `docker-compose.office.yml` | `.env.office` | 사무실 인하우스(VMware 베어메탈 리눅스 호스트) 개발 환경. Postgres/Ollama 는 호스트에 직접 설치, `host.docker.internal` 로 접근. Airflow 는 별도 VM(ansible 로 구축) |
-| **aws** | `docker-compose.aws.yml` | `.env.aws` | AWS EC2 + ALB 환경. Postgres 도 같은 인스턴스에 컨테이너로 포함 (추후 RDS로 교체 가능) |
+| **local** | `docker/docker-compose.local.yml` | `env/.env.local.example` | 이 머신의 공유 랩 인프라(shared-net 의 postgres/ollama 컨테이너)를 그대로 사용하는 로컬 Docker 개발 환경 |
+| **office** | `docker/docker-compose.office.yml` | `env/.env.office.example` | 사무실 인하우스(VMware 베어메탈 리눅스 호스트) 개발 환경. Postgres/Ollama 는 호스트에 직접 설치, `host.docker.internal` 로 접근. Airflow 는 별도 VM(ansible 로 구축) |
+| **aws** | `docker/docker-compose.aws.yml` | `env/.env.aws.example` | AWS EC2 + ALB 환경. Postgres 도 같은 인스턴스에 컨테이너로 포함 (추후 RDS로 교체 가능) |
+
+모든 명령은 **리포지토리 루트**에서 실행합니다. compose 파일이 `docker/` 아래 있으므로 `--project-directory .` 로 빌드 컨텍스트(`backend/`, `frontend/` 등)와 `--env-file` 조회 기준을 루트로 고정합니다. env 파일은 템플릿(`env/*.example`)을 복사해 **루트에 `.env.<env>`로 생성**합니다 (compose의 `--env-file`이 파일명을 project-directory 기준으로 찾기 때문).
 
 공통 실행 방법:
 
 ```bash
-cp .env.<env>.example .env.<env>   # local / office / aws 중 하나
-docker compose --env-file .env.<env> -f docker-compose.<env>.yml up --build -d
+cp env/.env.<env>.example .env.<env>   # local / office / aws 중 하나
+docker compose --project-directory . --env-file .env.<env> -f docker/docker-compose.<env>.yml up --build -d
 ```
 
 예) 로컬 개발:
 
 ```bash
-cp .env.local.example .env.local
-docker compose --env-file .env.local -f docker-compose.local.yml up --build -d
+cp env/.env.local.example .env.local
+docker compose --project-directory . --env-file .env.local -f docker/docker-compose.local.yml up --build -d
 ```
 
 - **Frontend**: http://localhost:8302
@@ -112,14 +117,14 @@ docker compose --env-file .env.local -f docker-compose.local.yml up --build -d
 Airflow까지 같은 호스트에서 함께 띄우려면 (사무실/AWS 에서 실제 운영 Airflow는 별도 호스트에 있는 경우가 많으니 로컬 테스트용):
 
 ```bash
-docker compose --env-file .env.<env> -f docker-compose.<env>.yml -f docker-compose.airflow.yml up --build -d
+docker compose --project-directory . --env-file .env.<env> -f docker/docker-compose.<env>.yml -f docker/docker-compose.airflow.yml up --build -d
 ```
 
 DB 초기화 후 재시작 (Postgres를 컨테이너로 포함하는 환경만 해당, 예: aws):
 
 ```bash
-docker compose --env-file .env.aws -f docker-compose.aws.yml down -v
-docker compose --env-file .env.aws -f docker-compose.aws.yml up --build -d
+docker compose --project-directory . --env-file .env.aws -f docker/docker-compose.aws.yml down -v
+docker compose --project-directory . --env-file .env.aws -f docker/docker-compose.aws.yml up --build -d
 ```
 
 ---
@@ -147,7 +152,7 @@ uvicorn app.main:app --reload --port 3000
 
 ### 3) Backend 테스트
 
-DB·Ollama·Airflow 없이도 동작하는 pytest 스위트 (DB는 fake cursor로, 외부 HTTP 호출은 respx로 목킹):
+DB·Ollama·Anthropic API·Airflow 없이도 동작하는 pytest 스위트 (DB는 fake cursor로, 외부 HTTP 호출은 respx/monkeypatch로 목킹):
 
 ```bash
 cd backend
@@ -171,9 +176,10 @@ pytest
 
 ```
 사용자 → [AI 추천] 탭 → "AI 분석 시작" 클릭
-     → POST /api/ai/recommend
+     → POST /api/ai/recommend/stream
      → 백엔드: DB에서 포트폴리오 조회
-     → Ollama(OLLAMA_URL/OLLAMA_MODEL) 로 SSE 스트리밍 추론
+     → Anthropic Claude API(ANTHROPIC_API_KEY/ANTHROPIC_MODEL) 로 SSE 스트리밍 추론
+       (structured outputs로 JSON 스키마 강제, adaptive thinking)
      → 5개 투자 액션 + 추천 날짜 반환
      → 사용자: 개별 or 전체 "캘린더에 추가"
      → 투자 캘린더에 AI 추천 이벤트 등록
@@ -193,6 +199,12 @@ pytest
 | POST | `/api/calendar/events` | 이벤트 추가 |
 | DELETE | `/api/calendar/events/:id` | 이벤트 삭제 |
 | POST | `/api/ai/recommend` | AI 투자 일정 추천 |
+| GET | `/api/watchlist` | 관심 종목 목록 (실적 예상치 포함) |
+| POST | `/api/watchlist` | 관심 종목 추가 |
+| DELETE | `/api/watchlist/:id` | 관심 종목 삭제 |
+| GET | `/api/watchlist/tickers` | 전체 사용자의 관심 종목 티커 목록 (크롤러용) |
+| POST | `/api/watchlist/earnings` | 실적 예상치/발표일 upsert (크롤러용) |
+| GET | `/api/bigtech/mangos` | MANGOS 빅테크 실적 일정 + 규칙 기반 전망 지표 (비상장 3사 포함) |
 
 ---
 
@@ -212,8 +224,8 @@ pytest
 
 ## DevOps (선택)
 
-- **Airflow**: `docker-compose.airflow.yml` — 정기 파이프라인 트리거 (각 환경 compose 파일과 `-f` 로 함께 기동 가능)
-- **GitLab CE**: `docker-compose.gitlab.yml` — 사내 GitLab 서버 자체 구축
+- **Airflow**: `docker/docker-compose.airflow.yml` — 정기 파이프라인 트리거 (각 환경 compose 파일과 `-f` 로 함께 기동 가능)
+- **GitLab CE**: `docker/docker-compose.gitlab.yml` — 사내 GitLab 서버 자체 구축
 - **이중 Push**: `scripts/setup-dual-remote.sh` — GitHub ↔ GitLab 동기화
 
 

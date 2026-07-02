@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import config, db
-from .routers import ai, airflow, auth, calendar, investments, quality
+from .routers import ai, airflow, auth, bigtech, calendar, investments, quality, watchlist
 
 
 @asynccontextmanager
@@ -54,6 +54,8 @@ def health():
 
 app.include_router(auth.router)
 app.include_router(investments.router)
+app.include_router(watchlist.router)
+app.include_router(bigtech.router)
 app.include_router(calendar.router)
 app.include_router(ai.router)
 app.include_router(airflow.router)

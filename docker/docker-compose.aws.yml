@@ -10,10 +10,10 @@
 #     사내망 Ollama를 OLLAMA_URL로 가리키도록 환경변수로 명시해야 한다 (.env.aws 참고)
 #
 # 실행:
-#   docker compose --env-file .env.aws -f docker-compose.aws.yml up --build -d
+#   docker compose --project-directory . --env-file .env.aws -f docker/docker-compose.aws.yml up --build -d
 #
 # Airflow 도 같은 인스턴스에서 함께 띄우고 싶다면:
-#   docker compose --env-file .env.aws -f docker-compose.aws.yml -f docker-compose.airflow.yml up --build -d
+#   docker compose --project-directory . --env-file .env.aws -f docker/docker-compose.aws.yml -f docker/docker-compose.airflow.yml up --build -d
 
 services:
   postgres:

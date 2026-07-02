@@ -21,8 +21,9 @@
   gather_facts: false
   vars:
     svc_action: status
-    compose_file: "{{ project_root }}/docker-compose.office.yml"
+    compose_file: "{{ project_root }}/docker/docker-compose.office.yml"
     env_file: "{{ project_root }}/.env.office"
+    compose_cmd: "docker compose --project-directory {{ project_root }} --env-file {{ env_file }} -f {{ compose_file }}"
 
   tasks:
     # ── env 파일 존재 확인 (backend/frontend 서비스가 env_file 로 참조함) ───────
@@ -42,7 +43,7 @@
     # ── 현재 상태 조회 ────────────────────────────────────────────────────────
     - name: 컨테이너 현재 상태 조회
       ansible.builtin.shell: |
-        docker compose -f {{ compose_file }} ps \
+        {{ compose_cmd }} ps \
           --format {% raw %}"table {{.Name}}\t{{.Status}}\t{{.Ports}}"{% endraw %} 2>/dev/null || echo "(실행 중 없음)"
       register: ps_result
       changed_when: false
@@ -54,8 +55,8 @@
     # ── STOP ─────────────────────────────────────────────────────────────────
     - name: 백엔드 컨테이너 중지
       ansible.builtin.shell: |
-        docker compose -f {{ compose_file }} stop backend
-        docker compose -f {{ compose_file }} rm -f backend
+        {{ compose_cmd }} stop backend
+        {{ compose_cmd }} rm -f backend
       args:
         executable: /bin/bash
       when: svc_action in ['stop', 'restart']
@@ -65,8 +66,8 @@
 
     - name: 프론트엔드 컨테이너 중지
       ansible.builtin.shell: |
-        docker compose -f {{ compose_file }} stop frontend
-        docker compose -f {{ compose_file }} rm -f frontend
+        {{ compose_cmd }} stop frontend
+        {{ compose_cmd }} rm -f frontend
       args:
         executable: /bin/bash
       when: svc_action in ['stop', 'restart']
@@ -78,7 +79,7 @@
     # 네트워크는 docker compose up 이 자동 생성 (수동 생성 시 레이블 충돌)
     - name: 백엔드 컨테이너 시작
       ansible.builtin.shell: |
-        docker compose -f {{ compose_file }} up -d --no-deps backend
+        {{ compose_cmd }} up -d --no-deps backend
       args:
         executable: /bin/bash
       when: svc_action in ['start', 'restart']
@@ -98,7 +99,7 @@
 
     - name: 프론트엔드 컨테이너 시작
       ansible.builtin.shell: |
-        docker compose -f {{ compose_file }} up -d --no-deps frontend
+        {{ compose_cmd }} up -d --no-deps frontend
       args:
         executable: /bin/bash
       when: svc_action in ['start', 'restart']
@@ -120,7 +121,7 @@
     # ── 최종 상태 출력 ─────────────────────────────────────────────────────────
     - name: 최종 컨테이너 상태
       ansible.builtin.shell: |
-        docker compose -f {{ compose_file }} ps \
+        {{ compose_cmd }} ps \
           --format {% raw %}"table {{.Name}}\t{{.Status}}\t{{.Ports}}"{% endraw %}
       register: final_ps
       changed_when: false
@@ -141,7 +142,7 @@
     # ── 로그 확인 (start/restart 시) ──────────────────────────────────────────
     - name: 백엔드 최근 로그 (15줄)
       ansible.builtin.shell: |
-        docker compose -f {{ compose_file }} logs --tail=15 backend 2>&1
+        {{ compose_cmd }} logs --tail=15 backend 2>&1
       register: be_logs
       changed_when: false
       when: svc_action in ['start', 'restart']

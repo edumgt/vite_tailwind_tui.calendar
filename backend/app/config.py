@@ -8,8 +8,10 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "")
 CORS_ORIGINS = [o.strip() for o in os.environ.get("CORS_ORIGIN", "*").split(",") if o.strip()]
 
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://172.29.32.1:11300")
-OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3.5:latest")
 OLLAMA_VISION_MODEL = os.environ.get("OLLAMA_VISION_MODEL", "llava:34b")
+
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-opus-4-8")
 
 AIRFLOW_URL = os.environ.get("AIRFLOW_URL", "http://192.168.253.149:8793")
 AIRFLOW_USER = os.environ.get("AIRFLOW_USER", "admin")

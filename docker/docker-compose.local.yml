@@ -5,10 +5,10 @@
 # Postgres/Ollama 를 이 프로젝트 안에 새로 띄우지 않는다.
 #
 # 실행:
-#   docker compose --env-file .env.local -f docker-compose.local.yml up --build -d
+#   docker compose --project-directory . --env-file .env.local -f docker/docker-compose.local.yml up --build -d
 #
 # Airflow 도 함께 로컬에서 띄우고 싶다면 (사무실 환경처럼 별도 VM 없이 테스트할 때):
-#   docker compose --env-file .env.local -f docker-compose.local.yml -f docker-compose.airflow.yml up --build -d
+#   docker compose --project-directory . --env-file .env.local -f docker/docker-compose.local.yml -f docker/docker-compose.airflow.yml up --build -d
 
 services:
   backend:
